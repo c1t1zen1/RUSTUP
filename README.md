@@ -1,5 +1,9 @@
 # RUSTUP
 
+[![CI](https://github.com/c1t1zen1/RUSTUP/actions/workflows/ci.yml/badge.svg)](https://github.com/c1t1zen1/RUSTUP/actions/workflows/ci.yml)
+[![Open in GitHub Codespaces](https://img.shields.io/badge/Open%20in-Codespaces-181717?logo=github)](https://codespaces.new/c1t1zen1/RUSTUP?quickstart=1)
+[![License: MIT](https://img.shields.io/github/license/c1t1zen1/RUSTUP)](LICENSE)
+
 A three-week, six-session Rust master class, taught with Robbie, a robot teaching assistant who rusts a little more every session.
 
 **Live site:** https://c1t1zen1.github.io/RUSTUP/
@@ -61,3 +65,15 @@ Robbie v11 was modeled and animated in Blender. The web version is exported from
 ## Status
 
 All six sessions are ready, with Checkpoints 1 and 2, the final project, exam day, the grader, the Robbie Arena and the Review Lab.
+
+## Start in the browser with Codespaces
+
+Click **Open in Codespaces** above (or **Code → Codespaces → Create codespace on main**). You get a ready-to-go environment with the Rust toolchain, rust-analyzer and the grader already built, with nothing to install. Inside it:
+
+```bash
+cargo test --manifest-path homework/hw1-units-converter/Cargo.toml   # run a homework's tests
+python3 -m http.server 8000 -d docs                                   # preview the course site
+```
+
+> [!TIP]
+> Personal GitHub accounts get a free monthly Codespaces allowance. Stop or delete the codespace when you're done so it doesn't use up the allowance.
