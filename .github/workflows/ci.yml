@@ -1,0 +1,83 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  grader:
+    name: robbie-grader builds and passes its tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: grader
+      - run: cargo test --manifest-path grader/Cargo.toml
+
+  starters:
+    name: Starter compiles (${{ matrix.project }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        project:
+          - labs/lab1-robbie-greeting
+          - labs/lab3-command-parser
+          - labs/lab4-mission-planner
+          - labs/lab5-swarm-mode
+          - labs/lab6-final-build
+          - homework/hw1-units-converter
+          - homework/hw2-log-scanner
+          - homework/hw3-command-language
+          - homework/hw4-bot-garage
+          - homework/hw5-swarm-sim
+          - final/robbie-mc
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: ${{ matrix.project }}
+      # Starters must compile. Their tests fail on purpose until students do the work,
+      # so only the build is checked here.
+      - run: cargo build --all-targets --manifest-path ${{ matrix.project }}/Cargo.toml
+
+  borrow-checker-lab:
+    name: Lab 2 still fails to compile (by design)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Expect a borrow-checker error
+        run: |
+          if cargo build --manifest-path labs/lab2-fix-the-borrow-checker/Cargo.toml; then
+            echo "::error::Lab 2 compiled, but it's meant to start broken for students to fix."
+            exit 1
+          fi
+          echo "Lab 2 fails to compile as intended ✅" >> "$GITHUB_STEP_SUMMARY"
+
+  site:
+    name: Course site
+    uses: c1t1zen1/.github/.github/workflows/static-site-check.yml@main
+    with:
+      path: docs
