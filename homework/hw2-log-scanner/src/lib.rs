@@ -33,7 +33,7 @@ pub fn longest_line(log: &str) -> &str {
 ///
 /// `redact("pin 1234 ok", "1234")` is `"pin **** ok"`.
 pub fn redact(line: &str, secret: &str) -> String {
-    todo!("redact the secret in a copy of the line ({} chars)", line.len())
+    todo!("hide a {}-char secret in a {}-char line", secret.len(), line.len())
 }
 
 /// Changes `line` in place: make it uppercase and add `!` at the end.
