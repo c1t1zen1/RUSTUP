@@ -1,0 +1,26 @@
+{
+  "name": "RUSTUP: Rust master class",
+  "image": "mcr.microsoft.com/devcontainers/rust:1-bookworm",
+  "features": {
+    "ghcr.io/devcontainers/features/python:1": { "version": "3.13" }
+  },
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "rust-lang.rust-analyzer",
+        "tamasfe.even-better-toml",
+        "vadimcn.vscode-lldb"
+      ]
+    },
+    "codespaces": {
+      "openFiles": ["README.md"]
+    }
+  },
+  "postCreateCommand": "cargo build --manifest-path grader/Cargo.toml",
+  "postAttachCommand": "echo 'Serve the course site with: python3 -m http.server 8000 -d docs'",
+  "forwardPorts": [8000],
+  "portsAttributes": {
+    "8000": { "label": "Course site", "onAutoForward": "openPreview" }
+  },
+  "hostRequirements": { "cpus": 2 }
+}
