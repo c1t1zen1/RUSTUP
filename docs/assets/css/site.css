@@ -308,8 +308,6 @@ details[open] summary { margin-bottom: 8px; }
 footer.site { margin-top: 64px; padding-top: 16px; border-top: 1px solid var(--line); color: var(--ink-3); font-size: var(--step--1); }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 
-/* Robbie's rust schedule: six Blender stills, one per session */
-@media (max-width: 760px) { 
 /* ---------- motion and atmosphere ----------
    The studio has an LED wall: a slow cyan and rust glow drifts behind the page, stills breathe,
    cards lift when you point at them, and sections slide in as you scroll. All of it stops for reduced motion. */
@@ -328,7 +326,8 @@ html::before { content: ""; position: fixed; inset: -20vmax; z-index: -1; pointe
   background-size: 220% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: oxidise 9s ease-in-out infinite alternate; }
 @keyframes oxidise { to { background-position: 100% 0; } }
 
-.sess, .mat, .sess:hover, .mat:hover { transform: translateY(-4px); box-shadow: 0 14px 34px rgba(0,0,0,.28), 0 0 0 1px color-mix(in srgb, var(--led) 35%, transparent); }
+.sess, .mat, .spec div { transition: transform .35s cubic-bezier(.2,.8,.2,1), box-shadow .35s, border-color .25s; }
+.sess:hover, .mat:hover { transform: translateY(-4px); box-shadow: 0 14px 34px rgba(0,0,0,.28), 0 0 0 1px color-mix(in srgb, var(--led) 35%, transparent); }
 .btn { transition: transform .2s, background .2s, border-color .2s, box-shadow .2s; }
 .btn:hover { transform: translateY(-2px); }
 .btn.primary { box-shadow: 0 6px 20px color-mix(in srgb, var(--rust) 35%, transparent); }
