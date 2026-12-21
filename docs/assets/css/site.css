@@ -136,7 +136,12 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .sess .when { font: 500 var(--step--1) var(--f-mono); color: var(--ink-3); }
 .sess ul { margin: 0; padding-left: 1.1em; color: var(--ink-2); font-size: var(--step--1); }
 .sess .links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; }
-.sess .done-badge { position: absolute; top: 14px; right: 14px; font: 600 .72rem var(--f-mono); padding: 4px 8px; border-radius: 99px; background: color-mix(in srgb, var(--good) 20%, transparent); color: var(--good); }
+.sess .done-badge { position: absolute; top: 84px; right: -6px; z-index: 1; font: 600 .72rem var(--f-mono); padding: 4px 8px; border-radius: 99px; background: color-mix(in srgb, var(--good) 20%, var(--bg-2)); color: var(--good); }
+/* Robbie's Blender render for that session sits at the top right of its card, rusting card by card */
+.sess-head { position: relative; display: flex; flex-direction: column; gap: 10px; padding-right: 92px; min-height: 100px; }
+.sess-robbie { position: absolute; top: 0; right: 0; width: 80px; max-width: 100%; height: auto; aspect-ratio: 4/5; object-fit: cover; border-radius: 10px; background: #000; box-shadow: 0 0 0 1px var(--line); transition: transform .35s cubic-bezier(.2,.8,.2,1); }
+.sess:hover .sess-robbie { transform: rotate(-2deg) scale(1.06); }
+.sess:nth-child(even):hover .sess-robbie { transform: rotate(2deg) scale(1.06); }
 .rustmeter { display: flex; align-items: center; gap: 8px; font: 500 .75rem var(--f-mono); color: var(--ink-3); }
 .rustmeter i { flex: 1; height: 6px; border-radius: 3px; background: var(--bg-3); position: relative; overflow: hidden; }
 .rustmeter i::after { content: ""; position: absolute; inset: 0 auto 0 0; width: var(--lvl, 0%); background: linear-gradient(90deg, var(--bronze), var(--rust), var(--rust-deep)); }
@@ -258,17 +263,23 @@ details[open] summary { margin-bottom: 8px; }
 .bubble .x { position: absolute; top: 4px; right: 8px; border: 0; background: none; font-size: 1.1rem; cursor: pointer; color: #1b2229; }
 .bubble code { background: #e5dcc8; color: #1b2229; }
 @media (max-width: 640px) { .bubble { right: calc(12px + env(safe-area-inset-right, 0px)); bottom: calc(140px + env(safe-area-inset-bottom, 0px)); width: calc(100vw - 32px); } .bubble::after { display: none; } }
+/* the small hello Robbie says on a first visit; it shrinks back into him once you start working */
+.bubble { transform-origin: 100% 80%; transition: transform .35s cubic-bezier(.5,0,.75,0), opacity .3s; }
+.bubble.mini { width: auto; max-width: min(250px, calc(100vw - 200px)); padding: 8px 12px; font-size: .84rem; line-height: 1.35; box-shadow: 3px 3px 0 #1b2229; animation: bubble-pop .35s cubic-bezier(.2,.9,.3,1.3); }
+.bubble.mini b.who { font-size: .7rem; margin-bottom: 0; }
+.bubble.shrink { transform: scale(.15); opacity: 0; pointer-events: none; }
+@keyframes bubble-pop { from { transform: scale(.3); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (max-width: 640px) {
+  .bubble.mini { right: calc(118px + env(safe-area-inset-right, 0px)); bottom: calc(36px + env(safe-area-inset-bottom, 0px)); width: auto; max-width: calc(100vw - 150px); }
+  .bubble.mini::after { display: block; }
+}
+@media (prefers-reduced-motion: reduce) { .bubble, .bubble.mini { animation: none; transition: opacity .2s; } .bubble.shrink { transform: none; } }
 
 footer.site { margin-top: 64px; padding-top: 16px; border-top: 1px solid var(--line); color: var(--ink-3); font-size: var(--step--1); }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 
 /* Robbie's rust schedule: six Blender stills, one per session */
-.rust-strip { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; margin-block: 16px 8px; }
-.rust-strip figure { margin: 0; min-width: 0; border-radius: 12px; overflow: hidden; background: #000; position: relative; }
-.rust-strip img { display: block; width: 100%; height: auto; aspect-ratio: 4/5; object-fit: cover; }
-.rust-strip figcaption { position: absolute; left: 8px; bottom: 6px; font: 500 .72rem var(--f-mono); color: #e9e4d8; text-shadow: 0 1px 2px #000; }
-@media (max-width: 760px) { .rust-strip { grid-template-columns: repeat(3, 1fr); } }
-
+@media (max-width: 760px) { 
 /* ---------- motion and atmosphere ----------
    The studio has an LED wall: a slow cyan and rust glow drifts behind the page, stills breathe,
    cards lift when you point at them, and sections slide in as you scroll. All of it stops for reduced motion. */
@@ -287,10 +298,7 @@ html::before { content: ""; position: fixed; inset: -20vmax; z-index: -1; pointe
   background-size: 220% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: oxidise 9s ease-in-out infinite alternate; }
 @keyframes oxidise { to { background-position: 100% 0; } }
 
-.sess, .mat, .rust-strip figure, .spec div { transition: transform .35s cubic-bezier(.2,.8,.2,1), box-shadow .35s, border-color .25s; }
-.sess:hover, .mat:hover { transform: translateY(-4px); box-shadow: 0 14px 34px rgba(0,0,0,.28), 0 0 0 1px color-mix(in srgb, var(--led) 35%, transparent); }
-.rust-strip figure:hover { transform: translateY(-6px) rotate(-1deg); }
-.rust-strip figure:nth-child(even):hover { transform: translateY(-6px) rotate(1deg); }
+.sess, .mat, .sess:hover, .mat:hover { transform: translateY(-4px); box-shadow: 0 14px 34px rgba(0,0,0,.28), 0 0 0 1px color-mix(in srgb, var(--led) 35%, transparent); }
 .btn { transition: transform .2s, background .2s, border-color .2s, box-shadow .2s; }
 .btn:hover { transform: translateY(-2px); }
 .btn.primary { box-shadow: 0 6px 20px color-mix(in srgb, var(--rust) 35%, transparent); }

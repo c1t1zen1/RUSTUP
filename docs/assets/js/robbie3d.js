@@ -50,26 +50,53 @@ function rustify(mat, level, jointBoost) {
     shader.uniforms.uJoint = { value: jointBoost };
     shader.uniforms.uLevel = { value: level };
     shader.vertexShader = shader.vertexShader
-      .replace("#include <common>", "#include <common>\nvarying vec3 vRP;\nvarying vec3 vWN;")
-      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvRP = (modelMatrix * vec4(position,1.0)).xyz;\nvWN = normalize(mat3(modelMatrix) * objectNormal);");
+      .replace("#include <common>", "#include <common>\nattribute vec3 rustPos;\nattribute vec3 rustNrm;\nvarying vec3 vRP;\nvarying vec3 vWN;")
+      // rust is painted in Robbie's rest pose (see bakeRustSpace), so it stays stuck to his armor while he sways and animates
+      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvRP = rustPos;\nvWN = rustNrm;");
     shader.fragmentShader = shader.fragmentShader
       .replace("#include <common>", "#include <common>\nvarying vec3 vRP;\nvarying vec3 vWN;\nuniform float uThr;\nuniform float uJoint;\nuniform float uLevel;" + NOISE)
       .replace("#include <color_fragment>", `#include <color_fragment>
         if (uThr < 5.0) {
           vec3 p = vRP * 4.0;
-          float drip = rfbm(vec3(vRP.x * 26.0, vRP.y * 3.0, vRP.z * 26.0));
-          float score = rfbm(p) + clamp(vWN.y, 0.0, 1.0) * 0.24 + uJoint + drip * 0.18;
-          float rust = step(uThr, score);
-          float stain = step(uThr - 0.09, score) * (1.0 - rust);
-          // three flat cel tones of rust, picked by big blotches plus fine grain, so it reads as anime paint
-          float v = rfbm(p * 1.7 + 3.1) * 0.7 + rn(vRP * 60.0) * 0.3;
-          vec3 rustCol = v < 0.40 ? vec3(0.07, 0.02, 0.008) : (v < 0.52 ? vec3(0.20, 0.055, 0.015) : vec3(0.45, 0.13, 0.03));
+          // drip streaks and grain are kept coarse enough to stay bigger than a pixel in the little corner dock;
+          // finer noise sparkled like acid as he moved
+          float drip = rfbm(vec3(vRP.x * 12.0, vRP.y * 3.0, vRP.z * 12.0));
+          float score = rfbm(p) + clamp(normalize(vWN).y, 0.0, 1.0) * 0.24 + uJoint + drip * 0.18;
+          // cel edges, softened by one pixel so they don't crawl
+          float aa = max(fwidth(score), 1e-4);
+          float rust = smoothstep(uThr - aa, uThr + aa, score);
+          float stain = smoothstep(uThr - 0.09 - aa, uThr - 0.09 + aa, score) * (1.0 - rust);
+          // three flat cel tones of rust, picked by big blotches plus a little grain, so it reads as anime paint
+          float v = rfbm(p * 1.7 + 3.1) * 0.82 + rn(vRP * 14.0) * 0.18;
+          float va = max(fwidth(v), 1e-4);
+          vec3 rustCol = mix(vec3(0.07, 0.02, 0.008), vec3(0.20, 0.055, 0.015), smoothstep(0.40 - va, 0.40 + va, v));
+          rustCol = mix(rustCol, vec3(0.45, 0.13, 0.03), smoothstep(0.52 - va, 0.52 + va, v));
           diffuseColor.rgb *= mix(vec3(1.0), vec3(0.92, 0.84, 0.74), uLevel / 5.0);
           diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.78, 0.60, 0.45), stain);
           diffuseColor.rgb = mix(diffuseColor.rgb, rustCol, rust);
         }`);
   };
   mat.customProgramCacheKey = () => "rust" + thr.toFixed(3) + jointBoost.toFixed(2);
+}
+
+// Store each vertex's rest-pose position and normal (Robbie standing still, before any sway or animation)
+// so the rust pattern is sampled on his body, not in the room. Sampling in world space made the rust
+// slide and shimmer across him every time he moved.
+function bakeRustSpace(o) {
+  let g = o.geometry;
+  if (g.userData.rustOwner && g.userData.rustOwner !== o.uuid) { g = o.geometry = g.clone(); }
+  if (g.userData.rustOwner === o.uuid) return;
+  const pos = g.attributes.position, nrm = g.attributes.normal;
+  const m = o.matrixWorld, nm = new THREE.Matrix3().getNormalMatrix(m), v = new THREE.Vector3();
+  const rp = new Float32Array(pos.count * 3), rn = new Float32Array(pos.count * 3);
+  for (let i = 0; i < pos.count; i++) {
+    v.fromBufferAttribute(pos, i).applyMatrix4(m); rp[i * 3] = v.x; rp[i * 3 + 1] = v.y; rp[i * 3 + 2] = v.z;
+    if (nrm) v.fromBufferAttribute(nrm, i).applyMatrix3(nm).normalize(); else v.set(0, 1, 0);
+    rn[i * 3] = v.x; rn[i * 3 + 1] = v.y; rn[i * 3 + 2] = v.z;
+  }
+  g.setAttribute("rustPos", new THREE.BufferAttribute(rp, 3));
+  g.setAttribute("rustNrm", new THREE.BufferAttribute(rn, 3));
+  g.userData.rustOwner = o.uuid;
 }
 
 function outlineMaterial(thickness) {
@@ -119,6 +146,7 @@ async function start() {
     const cap = part("CHEST_box_cap"); if (cap) { cap.rotateX(0.24); cap.rotateY(-0.16); }
     const flap = part("CHEST_flap"); if (flap) flap.rotateX(-0.66);
   }
+  model.updateMatrixWorld(true);
   model.traverse(o => {
     if (!o.isMesh) return;
     const src = (Array.isArray(o.material) ? o.material[0] : o.material);
@@ -135,6 +163,7 @@ async function start() {
       if (!exempt) rustify(m, level, joint);
       matCache.set(k, m);
     }
+    if (!exempt && level > 0) bakeRustSpace(o);
     o.material = m;
     o.castShadow = false;
     if (!o.isSkinnedMesh) outlines.push(o);

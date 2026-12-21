@@ -41,19 +41,8 @@
   </div>
 
   <h2 id="map">The course map</h2>
-  <p class="muted">Each session has a Presentation, a Student Handbook, a Quiz, a lab and homework. Teachers get a Notebook with the answers in the repo's teacher folder. The bar on each card is how much of Robbie is rust by that session, and each card weathers to match.</p>
+  <p class="muted">Each session has a Presentation, a Student Handbook, a Quiz, a lab and homework. Teachers get a Notebook with the answers in the repo's teacher folder. Robbie was rendered in Blender at every stage of the course. The picture and bar on each card show how much of him is rust by that session. By Session 6 he's earned every flake. You'll have earned your Rust.</p>
   <div class="map" id="mapGrid"></div>
-
-  <h2>Robbie's rust schedule</h2>
-  <p class="muted">Robbie was rendered in Blender at every stage of the course. By Session 6 he's earned every flake. You'll have earned your Rust.</p>
-  <div class="rust-strip" role="list">
-    <figure role="listitem"><img src="assets/img/robbie-rust-0-sm.jpg" alt="Robbie at Session 1, factory shiny" width="320" height="400" loading="lazy"><figcaption>Session 1 · shiny</figcaption></figure>
-    <figure role="listitem"><img src="assets/img/robbie-rust-1-sm.jpg" alt="Robbie at Session 2, about 15 percent rust, at his joints and where rain sits" width="320" height="400" loading="lazy"><figcaption>Session 2 · 15%</figcaption></figure>
-    <figure role="listitem"><img src="assets/img/robbie-rust-2-sm.jpg" alt="Robbie at Session 3, about a third rust, with stains running down his armor" width="320" height="400" loading="lazy"><figcaption>Session 3 · 32%</figcaption></figure>
-    <figure role="listitem"><img src="assets/img/robbie-rust-3-sm.jpg" alt="Robbie at Session 4, half rust: joints, shoulders, feet and every seam" width="320" height="400" loading="lazy"><figcaption>Session 4 · 50%</figcaption></figure>
-    <figure role="listitem"><img src="assets/img/robbie-rust-4-sm.jpg" alt="Robbie at Session 5, almost three quarters rust, with a kneecap and one hand plate rusted off" width="320" height="400" loading="lazy"><figcaption>Session 5 · 72%</figcaption></figure>
-    <figure role="listitem"><img src="assets/img/robbie-rust-5-sm.jpg" alt="Robbie at Session 6, nearly all rust, most armor fallen off and only a cracked chrome chest plate left" width="320" height="400" loading="lazy"><figcaption>Session 6 · 95%</figcaption></figure>
-  </div>
 
   <h2>How a session works</h2>
   <div class="how">
@@ -126,6 +115,15 @@ window.ROBBIE_PAGE = {
 (function () {
   const C = window.RUSTUP, prog = window.RUSTUP_PROGRESS;
   const grid = document.getElementById("mapGrid");
+  // Robbie's rust schedule: one Blender render per session card
+  const ROBBIE_ALT = [
+    "Robbie at Session 1, factory shiny",
+    "Robbie at Session 2, about 15 percent rust, at his joints and where rain sits",
+    "Robbie at Session 3, about a third rust, with stains running down his armor",
+    "Robbie at Session 4, half rust: joints, shoulders, feet and every seam",
+    "Robbie at Session 5, almost three quarters rust, with a kneecap and one hand plate rusted off",
+    "Robbie at Session 6, nearly all rust, most armor fallen off and only a cracked chrome chest plate left"
+  ];
   grid.innerHTML = C.sessions.map(s => {
     const best = prog && prog.get("quiz:" + s.id);
     const lvl = s.rustPct + "%";
@@ -133,10 +131,13 @@ window.ROBBIE_PAGE = {
       ? `<a class="btn primary" href="sessions/${s.id}/index.html">Open session</a><a class="btn" href="sessions/${s.id}/quiz.html">${s.quiz.split(" +")[0]}</a>`
       : `<span class="btn" aria-disabled="true">Coming next</span>`;
     return `<article class="sess ${s.ready ? "" : "locked"}" data-rust="${s.rust}">
-      ${best != null ? `<span class="done-badge">Quiz ${best}%</span>` : ""}
-      <span class="num">${String(s.n).padStart(2, "0")}</span>
-      <span class="when">Week ${s.week} · ${s.day}</span>
-      <h3>${s.theme}</h3>
+      <div class="sess-head">
+        <img class="sess-robbie" src="assets/img/robbie-rust-${s.rust}-sm.jpg" alt="${ROBBIE_ALT[s.rust] || ""}" width="320" height="400" loading="lazy">
+        ${best != null ? `<span class="done-badge">Quiz ${best}%</span>` : ""}
+        <span class="num">${String(s.n).padStart(2, "0")}</span>
+        <span class="when">Week ${s.week} · ${s.day}</span>
+        <h3>${s.theme}</h3>
+      </div>
       <p class="muted" style="margin:0;font-size:.9rem">${s.blurb}</p>
       <ul>${s.topics.slice(0, 4).map(t => `<li>${t}</li>`).join("")}</ul>
       <div class="rustmeter" title="How much of Robbie is rust this session">Rust <i style="--lvl:${lvl}"></i> ${s.rustPct}%</div>
