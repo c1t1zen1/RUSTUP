@@ -14,7 +14,12 @@
     <span class="rust-chip" title="${rustNames[rust] || ""}: how much of Robbie is rust this session">Rust ${rustPct}%</span>`;
   document.body.appendChild(dock);
 
-  let bubble = null, tipIdx = 0, eliIdx = 0, hypeIdx = 0;
+  let bubble = null, tipIdx = 0, eliIdx = 0, hypeIdx = 0, danceIdx = 0;
+  // He alternates between his two routines, so the lines alternate too.
+  const DANCE_LINES = [
+    "Engaging groove subroutine. Please keep arms and legs inside the borrow checker.",
+    "Ownership of this dance floor has been transferred to me. No borrowing."
+  ];
   const defaults = {
     greeting: "Beep. I'm Robbie, your teaching assistant. Tap a button and I'll help.",
     tips: ["Read compiler errors from the top. The first one is usually the real one; the rest are its fan club."],
@@ -23,18 +28,24 @@
   };
   const P = Object.assign({}, defaults, page);
 
-  function close() { if (bubble) { bubble.remove(); bubble = null; } }
-  // Shrink the bubble back into Robbie, then remove it.
-  function shrink() {
+  // The balloon deflates back into Robbie's head, then leaves the page.
+  function close() {
     const me = bubble; if (!me) return;
-    me.classList.add("shrink");
-    setTimeout(() => { if (bubble === me) close(); }, 400);
+    bubble = null;
+    me.classList.add("out");
+    let gone = false;
+    const drop = () => { if (!gone) { gone = true; me.remove(); } };
+    me.addEventListener("animationend", drop);
+    setTimeout(drop, 450);
   }
+  const shrink = close;
   function say(html, opts) {
     opts = opts || {};
-    close();
+    // A new line while the balloon is already up swaps in place with a small bounce; otherwise it inflates.
+    const swap = !!bubble && !bubble.classList.contains("mini") && !opts.mini;
+    if (bubble) { bubble.remove(); bubble = null; }
     bubble = document.createElement("div");
-    bubble.className = opts.mini ? "bubble mini" : "bubble"; bubble.setAttribute("role", "status");
+    bubble.className = "bubble" + (opts.mini ? " mini" : "") + (swap ? " swap" : ""); bubble.setAttribute("role", "status");
     bubble.innerHTML = opts.mini
       ? `<b class="who">ROBBIE</b><div class="msg">${html}</div>`
       : `<button class="x" type="button" aria-label="Close">×</button><b class="who">ROBBIE</b><div class="msg">${html}</div>
@@ -56,7 +67,7 @@
     if (a === "tip") { say(P.tips[tipIdx++ % P.tips.length], { emote: "think" }); }
     if (a === "eli5") { say(P.eli5[eliIdx++ % P.eli5.length], { emote: "look" }); }
     if (a === "hype") { say(P.hype[hypeIdx++ % P.hype.length], { emote: "happy" }); }
-    if (a === "dance") { say("Engaging groove subroutine. Please keep arms and legs inside the borrow checker.", { emote: "dance" }); }
+    if (a === "dance") { say(DANCE_LINES[danceIdx++ % DANCE_LINES.length], { emote: "dance" }); }
   }
   function emote(name) { if (RobbieTA.body && RobbieTA.body.play) RobbieTA.body.play(name); }
 

@@ -206,15 +206,68 @@ async function start() {
     a.play(); current = a; return true;
   }
   mixer.addEventListener("finished", () => play("idle"));
+
+  // Robbie's dances come from Kmk's two dance videos (the babyslow and gangster clips), captured as motion
+  // and retargeted onto his DEF_ bones offline. Each file holds one quaternion per bone per frame (int16)
+  // plus the pelvis position; we turn it into an AnimationClip the first time he dances.
+  const DANCES = ["babyslow", "gangster"];
+  let danceTurn = 0;
+  const danceLoads = {};
+  const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)).buffer;
+  function danceClip(d) {
+    const n = d.nodes.length, F = d.frames, q = new Int16Array(b64(d.q)), p = new Float32Array(b64(d.p));
+    const times = Float32Array.from({ length: F }, (_, i) => i / d.fps);
+    const tracks = d.nodes.map((name, k) => {
+      const v = new Float32Array(F * 4);
+      for (let f = 0; f < F; f++) for (let c = 0; c < 4; c++) v[f * 4 + c] = q[(f * n + k) * 4 + c] / 32767;
+      return new THREE.QuaternionKeyframeTrack(name + ".quaternion", times, v);
+    });
+    tracks.push(new THREE.VectorKeyframeTrack(d.pelvis + ".position", times, p));
+    return new THREE.AnimationClip("dance_" + d.label, -1, tracks);
+  }
+  function loadDance(name) {
+    return danceLoads[name] = danceLoads[name] || fetch(`${base}/assets/models/dance-${name}.json`)
+      .then(r => r.ok ? r.json() : Promise.reject(new Error("dance " + r.status)))
+      .then(d => (clips["dance_" + name] = danceClip(d)));
+  }
+  async function dance() {
+    const name = DANCES[danceTurn++ % DANCES.length];
+    try { await loadDance(name); play("dance_" + name, true); }
+    catch (err) { play("jump", true); }
+  }
+  const danceActions = () => DANCES.map(n => clips["dance_" + n] && mixer.existingAction(clips["dance_" + n])).filter(Boolean);
+  const dancing = () => danceActions().some(a => a.isRunning() && a.getEffectiveWeight() > 0);
+
+  // The pistons and struts are aim constraints in Blender. The Blender clips have them baked in, but the
+  // retargeted dances only move the main bones, so while he dances each piston half is pointed at its partner here.
+  const AIMS = [];
+  scene.updateMatrixWorld(true);
+  for (const s of ["L", "R"]) for (const [a, b] of [["elbow_piston_cyl", "elbow_piston_rod"], ["neck_piston_cyl", "neck_piston_rod"], ["waist_strut_cyl", "waist_strut_rod"], ["calf_cyl", "calf_rod"]]) {
+    const A = model.getObjectByName(`DEF_${a}${s}`), B = model.getObjectByName(`DEF_${b}${s}`);
+    if (!A || !B) continue;
+    for (const [o, t] of [[A, B], [B, A]]) AIMS.push({ o, t, q0: o.quaternion.clone(), dir: o.worldToLocal(t.getWorldPosition(new THREE.Vector3())).normalize() });
+  }
+  const _p = new THREE.Vector3(), _t = new THREE.Vector3(), _c = new THREE.Vector3(), _qw = new THREE.Quaternion(), _qr = new THREE.Quaternion();
+  function aimPistons() {
+    for (const a of AIMS) {
+      a.o.quaternion.copy(a.q0); a.o.updateWorldMatrix(true, false);
+      a.o.getWorldPosition(_p); a.t.getWorldPosition(_t).sub(_p).normalize();
+      a.o.getWorldQuaternion(_qw); _c.copy(a.dir).applyQuaternion(_qw);
+      _qr.setFromUnitVectors(_c, _t);
+      a.o.quaternion.multiply(_qw.clone().invert().multiply(_qr).multiply(_qw));
+    }
+  }
+  setTimeout(() => DANCES.forEach(n => loadDance(n).catch(() => {})), 4000);
+
   play("idle");
-  const EMOTES = { wave: "wave", happy: "jump", dance: "dance", think: "personality", look: "look_around", spin: "turn_in_place" };
+  const EMOTES = { wave: "wave", happy: "jump", think: "personality", look: "look_around", spin: "turn_in_place" };
 
   const fallback = dock.querySelector(".fallback");
   dock.insertBefore(canvas, fallback); fallback.remove();
   canvas.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); window.RobbieTA && RobbieTA.greet(); } });
 
   window.RobbieTA && (RobbieTA.body = {
-    play(n) { if (!play(EMOTES[n] || n, n !== "dance")) play("idle"); if (n === "dance") setTimeout(() => play("idle"), 6000); },
+    play(n) { if (n === "dance") return dance(); if (!play(EMOTES[n] || n, true)) play("idle"); },
     clips: Object.keys(clips)
   });
 
@@ -230,6 +283,7 @@ async function start() {
     if (!visible) return;
     const dt = Math.min(clock.getDelta(), 0.05);
     mixer.update(reduce ? 0 : dt);
+    if (dancing()) aimPistons();
     if (!reduce) {
       const t = clock.elapsedTime;
       // drift back to centre when the pointer has been still for a few seconds
