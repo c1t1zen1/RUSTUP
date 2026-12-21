@@ -255,20 +255,23 @@ details[open] summary { margin-bottom: 8px; }
   width: min(340px, calc(100vw - 200px)); background: var(--ivory); color: #1b2229; border: 2px solid #1b2229; border-radius: 16px;
   padding: 12px 14px 10px; box-shadow: 4px 4px 0 #1b2229; font-size: .92rem; line-height: 1.45;
 }
-.bubble::after { content: ""; position: absolute; right: -12px; bottom: 26px; border: 10px solid transparent; border-left-color: #1b2229; border-right: 0; }
+/* the tail: an outlined point aimed at Robbie's head, drawn as a dark triangle with an ivory one inside */
+.bubble::before, .bubble::after { content: ""; position: absolute; width: 0; height: 0; border-style: solid; border-color: transparent; }
+.bubble::before { right: -18px; bottom: 22px; border-width: 12px 0 12px 18px; border-left-color: #1b2229; }
+.bubble::after { right: -13px; bottom: 25px; border-width: 9px 0 9px 14px; border-left-color: var(--ivory); }
 .bubble b.who { font: 400 .8rem var(--f-display); letter-spacing: .06em; color: #8c3b18; display: block; margin-bottom: 2px; }
 .bubble .acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
 .bubble .acts button { font: 600 .72rem var(--f-body); padding: 6px 9px; border-radius: 99px; border: 1.5px solid #1b2229; background: #fff; color: #1b2229; cursor: pointer; }
 .bubble .acts button:hover { background: #1b2229; color: #fff; }
 .bubble .x { position: absolute; top: 4px; right: 8px; border: 0; background: none; font-size: 1.1rem; cursor: pointer; color: #1b2229; }
 .bubble code { background: #e5dcc8; color: #1b2229; }
-@media (max-width: 640px) { .bubble { right: calc(12px + env(safe-area-inset-right, 0px)); bottom: calc(140px + env(safe-area-inset-bottom, 0px)); width: calc(100vw - 32px); } .bubble::after { display: none; } }
+@media (max-width: 640px) { .bubble { right: calc(12px + env(safe-area-inset-right, 0px)); bottom: calc(140px + env(safe-area-inset-bottom, 0px)); width: calc(100vw - 32px); } .bubble::before, .bubble::after { display: none; } }
 /* the small hello Robbie says on a first visit; it shrinks back into him once you start working */
 .bubble.mini { width: auto; max-width: min(250px, calc(100vw - 200px)); padding: 8px 12px; font-size: .84rem; line-height: 1.35; box-shadow: 3px 3px 0 #1b2229; }
 .bubble.mini b.who { font-size: .7rem; margin-bottom: 0; }
 /* The balloon inflates out of Robbie's head toward the left, and deflates back into it.
    It grows from the tip of its tail, which points at his head. */
-.bubble { bottom: calc(118px + env(safe-area-inset-bottom, 0px)); transform-origin: calc(100% + 12px) calc(100% - 36px); animation: balloon-in .6s cubic-bezier(.3,.7,.4,1) both; }
+.bubble { bottom: calc(118px + env(safe-area-inset-bottom, 0px)); transform-origin: calc(100% + 16px) calc(100% - 34px); animation: balloon-in .6s cubic-bezier(.3,.7,.4,1) both; }
 .bubble.mini { bottom: calc(132px + env(safe-area-inset-bottom, 0px)); }
 .bubble.swap { animation: balloon-swap .3s ease-out both; }
 .bubble.out { animation: balloon-out .32s cubic-bezier(.5,0,.8,.4) both; pointer-events: none; }
@@ -288,10 +291,13 @@ details[open] summary { margin-bottom: 8px; }
 @keyframes balloon-swap { 0% { transform: scale(.97); } 60% { transform: scale(1.02); } 100% { transform: none; } }
 @media (max-width: 640px) {
   /* On a phone the full balloon sits above Robbie, so its tail points down at his head and it grows up and left from there. */
-  .bubble { bottom: calc(146px + env(safe-area-inset-bottom, 0px)); transform-origin: calc(100% - 46px) calc(100% + 12px); }
-  .bubble::after { display: block; right: 36px; bottom: -12px; border: 10px solid transparent; border-top-color: #1b2229; border-bottom: 0; }
-  .bubble.mini { right: calc(118px + env(safe-area-inset-right, 0px)); bottom: calc(84px + env(safe-area-inset-bottom, 0px)); width: auto; max-width: calc(100vw - 150px); transform-origin: calc(100% + 12px) calc(100% - 36px); }
-  .bubble.mini::after { right: -12px; bottom: 26px; border: 10px solid transparent; border-left-color: #1b2229; border-right: 0; }
+  .bubble { bottom: calc(150px + env(safe-area-inset-bottom, 0px)); transform-origin: calc(100% - 44px) calc(100% + 16px); }
+  .bubble::before, .bubble::after { display: block; }
+  .bubble::before { right: 32px; bottom: -18px; border-width: 18px 12px 0 12px; border-color: #1b2229 transparent transparent transparent; }
+  .bubble::after { right: 35px; bottom: -13px; border-width: 14px 9px 0 9px; border-color: var(--ivory) transparent transparent transparent; }
+  .bubble.mini { right: calc(118px + env(safe-area-inset-right, 0px)); bottom: calc(84px + env(safe-area-inset-bottom, 0px)); width: auto; max-width: calc(100vw - 150px); transform-origin: calc(100% + 16px) calc(100% - 34px); }
+  .bubble.mini::before { right: -18px; bottom: 22px; border-width: 12px 0 12px 18px; border-color: transparent transparent transparent #1b2229; }
+  .bubble.mini::after { right: -13px; bottom: 25px; border-width: 9px 0 9px 14px; border-color: transparent transparent transparent var(--ivory); }
 }
 @media (prefers-reduced-motion: reduce) {
   .bubble, .bubble.swap { animation: balloon-fade .2s ease-out both; }
